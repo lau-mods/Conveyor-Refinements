@@ -48,9 +48,20 @@
     }
   },
   "runtime": {
-    "command": "mct",
-    "server": null,
-    "clients": [],
+    "command": ".harness-state/runtime/pilot/node_modules/.bin/mct",
+    "server": {
+      "directory": ".harness-state/runtime/server",
+      "command": [
+        "./run.sh",
+        "--nogui"
+      ],
+      "address": "127.0.0.1:25591",
+      "world": "harness-world"
+    },
+    "clients": [
+      "conveyor-a",
+      "conveyor-b"
+    ],
     "deploy": [],
     "logs": []
   }

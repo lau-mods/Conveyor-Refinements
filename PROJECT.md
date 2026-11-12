@@ -3,7 +3,7 @@
 Status: active
 
 Project ID: ie-conveyor-refinements
-Mod ID: ie_conveyor_refinements
+Mod ID: ieconveyorrefinements
 
 ## Platform
 
