@@ -1,0 +1,57 @@
+{
+  "milestones": [
+    {
+      "id": "M01",
+      "features": [
+        "F-001"
+      ],
+      "dependsOn": [],
+      "approach": "MDKテンプレートを製品の土台に置き換え、IEコンベアの搬送面判定を共通部品として実装し、その判定をサーバー側の自動回収防止に使う。後続のM02も同じ判定を照準・描画・サーバー検証で共用するため、本マイルストーンで公開APIとして固定する。\n\n1. 土台: gradle.propertiesのmod_idをieconveyorrefinements、mod_nameをIE Conveyor Refinementsにし、mod_group_idに合わせてパッケージを net.claustra01.ieconveyorrefinements へ移す（com/example/examplemod と assets/examplemod は削除）。neoforge.mods.toml には immersiveengineering を required・versionRange [12.4.2-194,)・ordering AFTER・side BOTH で追加し、descriptionも更新する。build.gradle にIEのmaven repository（BlameJared）を追加し、IE 12.4.2-194 をcompile用とlocalRuntime用に登録する（gameTestServer/clientで使えるようにする）。artifact座標と、ConveyorBlock、ConveyorBeltBlockEntity/IConveyorBlockEntity、IConveyorBelt、ConveyorDirection、IConveyorType、ConveyorHandler のパッケージとシグネチャは、実際のJARまたは1.21.1ブランチのソースで確認してから固定する（解析物は .tmp/）。Mod本体からテンプレートのサンプルblock/item/creative tab/Configを除き、ブロック・アイテム・GUIは一切登録しない。\n\n2. 搬送面判定（共通、client classを参照しない）: conveyor/BeltSurfaces（名称は任意）に `Optional<BeltContact> find(Level, ItemEntity)` と、任意の位置/AABBを受け取る版を用意する。候補は、アイテムの blockPosition とその直下、および垂直・傾斜コンベアが隣接で搬送するケース（垂直コンベアでは facing 側）の数ブロックだけに限定する。判定条件は `getBlock() instanceof ConveyorBlock` と、BlockEntityが返すIConveyorBeltインスタンス。IDやクラス名の列挙はしない。形状は IConveyorBelt の facing、ConveyorDirection（HORIZONTAL/UP/DOWN）、垂直コンベアかどうか、block state から求め、平面（原点・法線・搬送方向ベクトル・ブロック内の有効範囲）を持つ BeltContact を返す。水平面の高さ、傾斜の上下端、垂直コンベアの搬送面位置と、IEの onEntityCollision が扱う搬送領域の境界は、IEソースの値をそのまま使い、推測で決めない。アイテムAABBの底面が搬送面から小さな許容範囲内にあり、かつ面の範囲内にある場合だけ接触とする（ブロック座標が近いだけでは接触扱いにしない）。落下コンベアの穴や末端から離れた位置は非接触になる。コンベアの稼働状態（レッドストーンで停止中など）は判定に使わない。カバー付きでも搬送面は判定対象とし、M02のために cover の有無を BeltContact に保持する。形状が分からない特殊なIConveyorBeltは保護しない。\n\n3. 自動回収防止: NeoForge.EVENT_BUS で ItemEntityPickupEvent.Pre を購読し、サーバー側（!level.isClientSide）でアイテムが搬送面に接していれば setCanPickup(TriState.FALSE) にする。M02が手動回収許可を差し込めるよう、ハンドラ内の判定は1つのstaticメソッドにまとめる（例: PickupProtection.shouldBlock(player, item)）。NBT、所有者、pickupDelay、速度、重力、衝突は変更しない。tickごとのワールド全体の走査、IEの搬送・機械・工具に関わるeventの購読はしない。\n\n4. GameTest: @GameTestHolder(MODID) とテスト用の空structure NBT（data/ieconveyorrefinements/structure/、生成スクリプトは .tmp/ に置き、同じ入力から同じ結果になるようにする）を用意する。コンベアは ConveyorHandler に登録された種類からブロックを取得して設置する。\n・AC-F001-001: 水平・上り・下り・垂直・落下・分岐・抽出・レッドストーン（停止状態を含む）・カバー付きにアイテムを載せ、survivalのmock ServerPlayerを接触（playerTouch/tick）させても回収されず、搬送が続くことを確認する。\n・AC-F001-002: 隣の床、別の足場、末端から離脱した後のアイテムは通常どおり回収されることを確認する。\n・AC-F001-003: 入力チェスト→抽出コンベア→金属プレス（成形済み、動力あり、plate mold）→出力コンベア→出力チェストを組み、プレイヤーを近くに置いた状態で、入力N個からレシピどおりN個の加工品が出力チェストに入ることを確認する。\ntests/acceptance.json に3件のACをGameTestとして対応付ける。\n\n5. 文書: AGENTS.md（現状、ID、依存、判定規則、検証手順）とREADMEを更新する。必要なら .harness-config.json の deploy も更新する。最後に ./gradlew build と runGameTestServer で確認する。",
+      "scope": [
+        "gradle.properties",
+        "build.gradle",
+        "src/main/templates/META-INF/neoforge.mods.toml",
+        "src/main/java/com/example/examplemod/ (削除)",
+        "src/main/resources/assets/examplemod/ → src/main/resources/assets/ieconveyorrefinements/lang/en_us.json",
+        "src/main/java/net/claustra01/ieconveyorrefinements/IEConveyorRefinements.java",
+        "src/main/java/net/claustra01/ieconveyorrefinements/conveyor/ (BeltSurfaces, BeltContact 等の搬送面判定)",
+        "src/main/java/net/claustra01/ieconveyorrefinements/pickup/PickupProtection.java (ItemEntityPickupEvent.Pre ハンドラ)",
+        "src/main/java/net/claustra01/ieconveyorrefinements/gametest/ (F-001 GameTest)",
+        "src/main/resources/data/ieconveyorrefinements/structure/ (GameTest用テンプレート)",
+        "tests/acceptance.json",
+        "AGENTS.md",
+        "README.md",
+        ".harness-config.json"
+      ]
+    },
+    {
+      "id": "M02",
+      "features": [
+        "F-002",
+        "F-003"
+      ],
+      "dependsOn": [
+        "M01"
+      ],
+      "approach": "F-002とF-003はまとめて実装する。理由は2つある。1つ目は、表示位置を補正したアイテムを見た目の位置で狙えるようにするため、描画と照準・サーバー検証が同じ表示姿勢の計算を共用すること。2つ目は、互いのACが相手の機能を前提にしていること（AC-F002-001は接地描画が有効な状態、AC-F003-002は表示無効時の手動回収を確認する）。M01のBeltSurfaces/BeltContactとPickupProtectionの上に構築する。\n\n1. 表示姿勢の共通計算（commonパッケージ、client classは参照しない）: conveyor/BeltItemPose に、ItemEntityの位置（補間済みの位置も受け付ける）とBeltContactから、搬送面へ接する表示用アンカー、回転（搬送方向のyaw、傾斜のpitch、垂直面の向き）、表示用AABBを返す関数を置く。平面テクスチャのアイテムは面に寝かせ、立体モデルは底面を面に合わせるという区別は、呼び出し側からモデル種別を受け取って行う。描画、クライアントの照準、サーバーの視線検証はすべてこの関数を使う。\n\n2. クライアント設定: ModConfigSpec の CLIENT 設定として beltItemVisuals（既定値true）を登録し、lang に設定名を追加する。サーバー側の処理はこの値を読まない。\n\n3. 描画（client限定）: NeoForge 21.1 に ItemEntity 単位の描画eventがないことを確認する。そのうえで ieconveyorrefinements.mixins.json の \"client\" 配列に、ItemEntityRenderer#render の HEAD に cancellable で注入するMixinを1つだけ追加し、mods.toml に [[mixins]] を記述する。beltItemVisuals が true で、BeltSurfaces が接触を返した場合だけ処理を引き受けてキャンセルする。それ以外はバニラ描画に任せる。引き受けた場合は、補間済みの位置から BeltItemPose で姿勢を求め、bobbingとspinを使わずに、バニラと同じモデル取得・個数による複数描画（ItemEntityRenderer の static helper 等。1.21.1のシグネチャを確認する）で描画する。z-fighting を防ぐ微小なオフセットはここに集約する。エンティティの位置・速度・数量は変更しない。\n\n4. 右クリック（client）: InputEvent.InteractionKeyMappingTriggered を購読し、use操作でメインハンドが空のときだけ照準判定を行う。判定は、視点からのレイを entityInteractionRange で切り、その経路のAABB内の ItemEntity だけを getEntitiesOfClass で取得し、BeltSurfaces で接触しているものに絞る。各候補は、beltItemVisuals が有効なら表示AABB、無効なら実AABBでレイと交差させ、ClipContext によるブロックの当たりより手前にある最も近い1体を選ぶ。カバー付きコンベアでは cover が遮る場合は対象外とする。有効な対象がある場合だけ、playToServer の ManualPickupPayload(entityId) を送信し、eventを cancel して swing する。対象がなければ何もせずIE・Minecraftの処理に任せる。選定ロジックは、GameTestから呼べるよう common の BeltItemPicker に置く。\n\n5. サーバー処理: RegisterPayloadHandlersEvent で payload を登録し、ハンドラはメインスレッドで実行させる（enqueueWork、または既定動作を確認）。拒否条件は次のとおり: spectator、死亡、メインハンドが空でない、entityId が同一levelに存在しない、ItemEntity でない、removed、操作距離外（canInteractWithEntity 相当）、視線が遮られている（実AABBまたは表示AABBのどちらかへの ClipContext。自身の搬送面は遮蔽扱いせず、cover と壁は遮蔽とする）、BeltSurfaces が非接触。検証を通った場合は、ManualPickupPermit に (player UUID, entity UUID) の一時許可を設定し、try/finally の中で item.playerTouch(player) へ委譲する。M01の PickupProtection は、許可が一致するときだけ FALSE にしない。TRUE にはしないので、pickupDelay・所有者・容量・部分回収・他Modによる拒否・音・統計はバニラのまま維持される。メインスレッドで順に処理するため、同時要求でも2件目は消滅または減少した状態を見ることになり、重複回収は起きない。許可は finally で必ず解除する。\n\n6. 検証:\n・GameTest:\n　- AC-F002-001: 隣り合う2つのアイテムのうち、照準で選んだ1体だけが減少または消滅し、表示AABBへのレイでも選択できることを確認する。\n　- AC-F002-002: ハンマー所持時は対象外、視線外・壁越し・射程外・pickupDelay中・インベントリ満杯は回収されず、部分回収はバニラどおりになることを確認する。\n　- AC-F002-003: 2人のmock playerが同じtickに要求しても合計が元の数量を超えないこと、消滅済み・別ディメンション・射程外・遮蔽・非搬送のIDが拒否されること、他プレイヤーへ許可が波及しないこと、許可が残らないことを確認する。\n・E2E（MC Pilot、conveyor-a/b、.harness-state/runtime）:\n　- AC-F003-001: 水平・上り・下り・垂直のコンベアに平面アイテム（ingot等）と立体アイテム（block等）を流してスクリーンショットを撮る。\n　- AC-F003-002: コンベア上と床上を比較撮影し、config/ieconveyorrefinements-client.toml で beltItemVisuals=false にしてクライアントを再起動して再撮影する。そのうえで、接触しても回収されないことと、空手右クリックで回収できることを確認する。\n　- AC-F002-001: 接地描画が有効な状態で、見た目の位置を狙って右クリックし回収できることもE2Eで補完する。\ntests/acceptance.json に5件を対応付ける。\n\n7. 確認: 専用サーバーで client package がロードされないことを確認する。AGENTS.md（設定キー、payload、Mixin、検証手順）を更新し、最後に ./gradlew build と runGameTestServer を実行する。",
+      "scope": [
+        "src/main/java/net/claustra01/ieconveyorrefinements/IEConveyorRefinements.java (config・payload登録)",
+        "src/main/java/net/claustra01/ieconveyorrefinements/ClientConfig.java (beltItemVisuals)",
+        "src/main/java/net/claustra01/ieconveyorrefinements/conveyor/BeltItemPose.java",
+        "src/main/java/net/claustra01/ieconveyorrefinements/conveyor/BeltItemPicker.java",
+        "src/main/java/net/claustra01/ieconveyorrefinements/pickup/PickupProtection.java (手動回収許可の参照を追加)",
+        "src/main/java/net/claustra01/ieconveyorrefinements/pickup/ManualPickupPermit.java",
+        "src/main/java/net/claustra01/ieconveyorrefinements/network/ManualPickupPayload.java とサーバーハンドラ",
+        "src/main/java/net/claustra01/ieconveyorrefinements/client/ (入力ハンドラ、client entrypoint)",
+        "src/main/java/net/claustra01/ieconveyorrefinements/mixin/client/ItemEntityRendererMixin.java",
+        "src/main/resources/ieconveyorrefinements.mixins.json",
+        "src/main/templates/META-INF/neoforge.mods.toml ([[mixins]] 追加)",
+        "src/main/resources/assets/ieconveyorrefinements/lang/en_us.json (設定名)",
+        "src/main/java/net/claustra01/ieconveyorrefinements/gametest/ (F-002 GameTest)",
+        "tests/acceptance.json (F-002 GameTest, F-003/F-002 E2E)",
+        "AGENTS.md",
+        "README.md"
+      ]
+    }
+  ]
+}
