@@ -28,6 +28,9 @@ sourceSets.main.resources {
 
 repositories {
     // Add here additional repositories if required by some of the dependencies below.
+    maven {
+        url = 'https://maven.blamejared.com'
+    }
 }
 
 base {
@@ -78,7 +81,7 @@ neoForge {
             // gameDirectory = project.file('run-data')
 
             // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
-            programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+            programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath(), '--input', file('src/main/snbt/').getAbsolutePath()
         }
 
         // applies to all the run configs above
@@ -116,6 +119,9 @@ configurations {
 }
 
 dependencies {
+    compileOnly "blusunrize.immersiveengineering:ImmersiveEngineering:1.21.1-12.4.2-194"
+    localRuntime "blusunrize.immersiveengineering:ImmersiveEngineering:1.21.1-12.4.2-194"
+
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"

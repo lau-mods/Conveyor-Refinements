@@ -1,7 +1,14 @@
 # Conveyor 開発ガイド
 
 製品仕様と Acceptance Criteria の正本は `PROJECT.md`。
-現在の製品コードは MDK の `examplemod` テンプレートで、製品機能と受け入れテストは未実装。
+現在の製品コードは Mod ID `ieconveyorrefinements` の M01 実装で、Immersive Engineering 12.4.2-194 を必須依存とする。
+
+## M01: F-001
+
+- `BeltSurfaces` は IE 共通の `ConveyorBlock` と `IConveyorBlockEntity` から搬送面を求める公開APIである。コンベアIDや実装クラスは製品コードで列挙しない。
+- 水平面はブロック底面から 2/16、上り・下りはその面を facing 方向へ1ブロック傾け、垂直面は facing 側の厚さ 2/16 の位置とする。アイテムAABBが面の有効範囲に接する場合だけ保護する。
+- 垂直コンベアは `sigTransportDirections()` の上向き成分で識別する。停止状態は接触判定に影響せず、カバー状態は `BeltContact` に保持する。
+- `PickupProtection` はサーバー側の `ItemEntityPickupEvent.Pre` だけを処理し、搬送面に接するアイテムへ `TriState.FALSE` を設定する。搬送、機械IO、アイテム状態は変更しない。
 
 ## E2E runtime
 
@@ -23,7 +30,7 @@
 - サーバーの `user_jvm_args.txt` とクライアントの `instance.json` で最大 heap を 3 GiB にする。
   両方に `-Dneoforge.readTimeout=120` を指定する。
 - Harness は `.harness-config.json` の runtime 設定を使い、ビルドした自 Mod の JAR をサーバーとクライアントへ配置する。
-  IE の配置は runtime 準備工程で行う。現在、Gradle の IE API 依存設定は未実装。
+  Gradle は BlameJared Maven の IE を compileOnly と localRuntime で使用し、build、runData、runGameTestServer に供給する。runtime server と client の JAR は準備工程で配置する。
 
 MC Pilot を直接操作するときはリポジトリ root で以下を設定する。Harness 経由では自動設定される。
 
@@ -41,6 +48,8 @@ export MCT_SKILL_TARGETS=none
 ## 検証
 
 - `./gradlew build` でビルドする。
+- `./gradlew runData` で空の GameTest structure NBT を再生成する。
+- `./gradlew runGameTestServer` で F-001 の3件を実行し、`build/test-results/gameTestServer/TESTS-GameTest.xml` を確認する。
 - `npm --prefix .harness run build` で Harness をビルドし、
   `node .harness/dist/cli/main.js doctor` と `validate` で構成を確認する。
 - runtime の検証ではサーバーとクライアントを起動し、IE が双方で読み込まれ、クライアントがワールドへ参加できることを確認してから停止する。
