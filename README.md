@@ -2,7 +2,7 @@
 
 IE Conveyor Refinements is a NeoForge add-on for Minecraft 1.21.1 and Immersive Engineering 12.4.2-194.
 
-Items riding Immersive Engineering conveyors are not picked up automatically. Normal pickup resumes when they leave the belt.
+Items riding Immersive Engineering conveyors are not picked up automatically. With an empty main hand, point at one and right-click to use Minecraft's normal pickup behavior. On clients, riding items rest against horizontal, sloped and vertical belt surfaces instead of bobbing and spinning; `beltItemVisuals` can disable that rendering without disabling pickup protection or manual pickup.
 
 ## Development
 

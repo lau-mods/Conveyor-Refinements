@@ -1,7 +1,7 @@
 # Conveyor 開発ガイド
 
 製品仕様と Acceptance Criteria の正本は `PROJECT.md`。
-現在の製品コードは Mod ID `ieconveyorrefinements` の M01 実装で、Immersive Engineering 12.4.2-194 を必須依存とする。
+現在の製品コードは Mod ID `ieconveyorrefinements` の M02 実装で、Immersive Engineering 12.4.2-194 を必須依存とする。
 
 ## M01: F-001
 
@@ -9,6 +9,13 @@
 - 水平面はブロック底面から 2/16、上り・下りはその面を facing 方向へ1ブロック傾け、垂直面は facing 側の厚さ 2/16 の位置とする。アイテムAABBが面の有効範囲に接する場合だけ保護する。
 - 垂直コンベアは `sigTransportDirections()` の上向き成分で識別する。停止状態は接触判定に影響せず、カバー状態は `BeltContact` に保持する。
 - `PickupProtection` はサーバー側の `ItemEntityPickupEvent.Pre` だけを処理し、搬送面に接するアイテムへ `TriState.FALSE` を設定する。搬送、機械IO、アイテム状態は変更しない。
+
+## M02: F-002 / F-003
+
+- 空手右クリックは `ManualPickupPayload` で対象IDだけを送信し、サーバーが生存・同一level・距離・視線・搬送面を再検証する。`ManualPickupPermit` は対象プレイヤーと対象エンティティにだけ `playerTouch` の間だけ許可を与える。
+- `BeltItemPose` と `BeltItemPicker` は表示アンカー、姿勢、表示AABB、照準選択を共用する。カバー付き搬送面とブロックで遮られた対象は手動回収しない。
+- CLIENT設定 `beltItemVisuals` は既定値 `true`。無効時はバニラ描画と実AABB照準へ戻り、サーバー側の保護と手動回収には影響しない。
+- `ieconveyorrefinements.mixins.json` のclient Mixinだけが `ItemEntityRenderer#render` を接触中に置き換え、bobbingとspinを除いてバニラのモデル取得と複数個描画を利用する。
 
 ## E2E runtime
 
@@ -47,9 +54,12 @@ export MCT_SKILL_TARGETS=none
 
 ## 検証
 
+- 描画OFFの接触・手動回収E2Eは通電停止したレッドストーンコンベアで行い、待機中のベルト離脱による通常回収を混同しない。
+- 手動回収E2Eの照準位置は `(0.5, 4.0, -1.8)`、yaw 0 / pitch 33 とし、サバイバルの操作距離3ブロック以内で確認する。
+
 - `./gradlew build` でビルドする。
 - `./gradlew runData` で空の GameTest structure NBT を再生成する。
-- `./gradlew runGameTestServer` で F-001 の3件を実行し、`build/test-results/gameTestServer/TESTS-GameTest.xml` を確認する。
+- `./gradlew runGameTestServer` で F-001/F-002 の6件を実行し、`build/test-results/gameTestServer/TESTS-GameTest.xml` を確認する。
 - `npm --prefix .harness run build` で Harness をビルドし、
   `node .harness/dist/cli/main.js doctor` と `validate` で構成を確認する。
 - runtime の検証ではサーバーとクライアントを起動し、IE が双方で読み込まれ、クライアントがワールドへ参加できることを確認してから停止する。

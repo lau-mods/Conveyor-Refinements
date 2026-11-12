@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "net.claustra01.ieconveyorrefinements.mixin.client",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ItemEntityRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

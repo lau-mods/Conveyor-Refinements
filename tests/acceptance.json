@@ -17,7 +17,38 @@
       "report": "build/test-results/gameTestServer/TESTS-GameTest.xml",
       "classname": "ieconveyorrefinements:empty",
       "name": "metalpressconveyorandchestioremainunchanged"
+    },
+    {
+      "acId": "AC-F002-001",
+      "report": "build/test-results/gameTestServer/TESTS-GameTest.xml",
+      "classname": "ieconveyorrefinements:empty",
+      "name": "manualpickuptargetsonevisibleitem"
+    },
+    {
+      "acId": "AC-F002-002",
+      "report": "build/test-results/gameTestServer/TESTS-GameTest.xml",
+      "classname": "ieconveyorrefinements:empty",
+      "name": "manualpickuprespectsvanillarestrictions"
+    },
+    {
+      "acId": "AC-F002-003",
+      "report": "build/test-results/gameTestServer/TESTS-GameTest.xml",
+      "classname": "ieconveyorrefinements:empty",
+      "name": "manualpickuprejectsinvalidandduplicaterequests"
     }
   ],
-  "e2e": []
+  "e2e": [
+    {
+      "acId": "AC-F002-001",
+      "scenario": "tests/e2e/belt-item-interaction.mjs"
+    },
+    {
+      "acId": "AC-F003-001",
+      "scenario": "tests/e2e/belt-item-poses.mjs"
+    },
+    {
+      "acId": "AC-F003-002",
+      "scenario": "tests/e2e/belt-item-interaction.mjs"
+    }
+  ]
 }

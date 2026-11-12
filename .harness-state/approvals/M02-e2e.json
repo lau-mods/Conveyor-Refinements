@@ -1,0 +1,49 @@
+{
+  "milestone": "M02",
+  "decision": "approved",
+  "approvedBy": "user",
+  "recordedBy": "codex",
+  "at": "2026-11-12T21:39:59.270Z",
+  "reviewedTree": "897abccaa2b51fdbc0c661599a5b6877dbd968ad",
+  "evidence": {
+    "build": ".harness-state/runs/2026-11-12T21-30-04-619Z-014-M02-build",
+    "codeReview": ".harness-state/runs/2026-11-12T21-30-08-341Z-015-M02-code_recheck",
+    "gametest": ".harness-state/runs/2026-11-12T21-30-14-411Z-016-M02-gametest",
+    "e2e": ".harness-state/runs/2026-11-12T21-30-51-983Z-017-M02-e2e"
+  },
+  "note": "User reviewed the latest screenshots and explicitly approved E2E and continuation in this conversation. Both E2E scenarios passed in the referenced run. ER-001 (death-screen capture) was corrected; the latest image shows the conveyor scene. This is user approval recorded by Codex, not a successful Claude recheck.",
+  "review": {
+    "kind": "e2e",
+    "issues": [
+      {
+        "target": ".harness-state/runs/2026-11-12T21-21-10-157Z-008-M02-e2e/scenarios/tests-e2e-belt-item-poses.mjs/screenshots/AC-F003-001-horizontal-sloped-vertical-flat-and-solid.png",
+        "acId": "AC-F003-001",
+        "problem": "The screenshot shows the death screen (\"conveyor_a fell from a high place\") over the far-below dirt/grass ground. None of the horizontal, sloped or vertical conveyors appear, and neither do the iron ingot and stone items on them. Nothing in the Expected Result can be checked: the items touching the belt surface, following the slope or direction, having no bobbing or spin, and showing no burying, floating, z-fighting or missing texture.",
+        "reason": "In tests/e2e/belt-item-poses.mjs the stone platform is `fill -8 3 -1 6 3 2`, so it only spans z -1..2. The scenario then moves the survival player with `camera(client, {x:-0.5, y:7.0, z:-9.0, ...})`, which puts them in open air above nothing. `tick freeze` does not stop the player from falling, so the player drops about 67 blocks to the flat-world floor and dies before `screenshot` runs. The interaction scenario avoids this because its platform (z -6..2) covers its camera positions.",
+        "fix": "Keep the player supported at the camera position. Either extend the platform under the viewpoint (for example `fill -8 3 -10 6 3 2 minecraft:stone`, with a lower camera y or pitch adjusted to frame row x=-6..4 at z=0), or put a support block under the camera feet (for example `setblock -1 6 -9 minecraft:barrier`). Alternatively switch to `gamemode spectator`/`creative` while flying for this observation-only scenario. Then capture the screenshot again and confirm all 8 conveyor/item pairs are in frame.",
+        "id": "ER-001",
+        "status": "accepted",
+        "history": [
+          {
+            "status": "open",
+            "by": "codex",
+            "note": "fixed: 撮影位置の下まで足場を延ばし、カメラを足場上の高さと8組のコンベアを狙う角度に変更しました。",
+            "at": "2026-11-12T21:27:32.239Z"
+          },
+          {
+            "status": "open",
+            "by": "codex",
+            "note": "fixed: Extended the platform beneath the camera and moved the viewpoint back to frame the eight conveyor and item pairs. Screenshot verification remains pending.",
+            "at": "2026-11-12T21:30:04.618Z"
+          },
+          {
+            "status": "accepted",
+            "by": "codex",
+            "note": "accepted: User reviewed the latest screenshots and explicitly approved E2E and continuation in this conversation. Both E2E scenarios passed in the referenced run. ER-001 (death-screen capture) was corrected; the latest image shows the conveyor scene. This is user approval recorded by Codex, not a successful Claude recheck.",
+            "at": "2026-11-12T21:39:59.269Z"
+          }
+        ]
+      }
+    ]
+  }
+}

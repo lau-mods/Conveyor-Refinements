@@ -11,7 +11,9 @@ public final class PickupProtection {
     }
 
     public static boolean shouldBlock(Player player, ItemEntity item) {
-        return !player.level().isClientSide() && BeltSurfaces.find(player.level(), item).isPresent();
+        return !player.level().isClientSide()
+                && !ManualPickupPermit.allows(player, item)
+                && BeltSurfaces.find(player.level(), item).isPresent();
     }
 
     public static void onItemPickup(ItemEntityPickupEvent.Pre event) {

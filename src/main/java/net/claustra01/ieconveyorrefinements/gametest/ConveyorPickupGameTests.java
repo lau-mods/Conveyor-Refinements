@@ -228,7 +228,7 @@ public final class ConveyorPickupGameTests {
         });
     }
 
-    private static FakePlayer player(ServerLevel level, String caseName) {
+    static FakePlayer player(ServerLevel level, String caseName) {
         String name = "conveyor-" + caseName;
         GameProfile profile = new GameProfile(
                 UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8)), name);
@@ -238,14 +238,14 @@ public final class ConveyorPickupGameTests {
         return player;
     }
 
-    private static ItemEntity item(ServerLevel level, Vec3 position, Item item) {
+    static ItemEntity item(ServerLevel level, Vec3 position, Item item) {
         ItemEntity entity = new ItemEntity(level, position.x, position.y, position.z, new ItemStack(item));
         entity.setNoPickUpDelay();
         level.addFreshEntity(entity);
         return entity;
     }
 
-    private static IConveyorBelt placeConveyor(
+    static IConveyorBelt placeConveyor(
             GameTestHelper helper,
             BlockPos relativePosition,
             String typePath,
