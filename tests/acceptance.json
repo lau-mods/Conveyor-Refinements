@@ -35,6 +35,60 @@
       "report": "build/test-results/gameTestServer/TESTS-GameTest.xml",
       "classname": "ieconveyorrefinements:empty",
       "name": "manualpickuprejectsinvalidandduplicaterequests"
+    },
+    {
+      "acId": "AC-F003-001",
+      "report": "build/test-results/gameTestServer/TESTS-GameTest.xml",
+      "classname": "ieconveyorrefinements:empty",
+      "name": "ascendingitemsstaygroundedeast"
+    },
+    {
+      "acId": "AC-F003-001",
+      "report": "build/test-results/gameTestServer/TESTS-GameTest.xml",
+      "classname": "ieconveyorrefinements:empty",
+      "name": "ascendingitemsstaygroundedwest"
+    },
+    {
+      "acId": "AC-F003-001",
+      "report": "build/test-results/gameTestServer/TESTS-GameTest.xml",
+      "classname": "ieconveyorrefinements:empty",
+      "name": "ascendingitemsstaygroundednorth"
+    },
+    {
+      "acId": "AC-F003-001",
+      "report": "build/test-results/gameTestServer/TESTS-GameTest.xml",
+      "classname": "ieconveyorrefinements:empty",
+      "name": "ascendingitemsstaygroundedsouth"
+    },
+    {
+      "acId": "AC-F003-001",
+      "report": "build/test-results/gameTestServer/TESTS-GameTest.xml",
+      "classname": "ieconveyorrefinements:empty",
+      "name": "descendingitemsstaygroundedeast"
+    },
+    {
+      "acId": "AC-F003-001",
+      "report": "build/test-results/gameTestServer/TESTS-GameTest.xml",
+      "classname": "ieconveyorrefinements:empty",
+      "name": "descendingitemsstaygroundedwest"
+    },
+    {
+      "acId": "AC-F003-001",
+      "report": "build/test-results/gameTestServer/TESTS-GameTest.xml",
+      "classname": "ieconveyorrefinements:empty",
+      "name": "descendingitemsstaygroundednorth"
+    },
+    {
+      "acId": "AC-F003-001",
+      "report": "build/test-results/gameTestServer/TESTS-GameTest.xml",
+      "classname": "ieconveyorrefinements:empty",
+      "name": "descendingitemsstaygroundedsouth"
+    },
+    {
+      "acId": "AC-F001-002",
+      "report": "build/test-results/gameTestServer/TESTS-GameTest.xml",
+      "classname": "ieconveyorrefinements:empty",
+      "name": "nearbyitemsarenotattachedtoslopes"
     }
   ],
   "e2e": [
@@ -49,6 +103,10 @@
     {
       "acId": "AC-F003-002",
       "scenario": "tests/e2e/belt-item-interaction.mjs"
+    },
+    {
+      "acId": "AC-F003-001",
+      "scenario": "tests/e2e/belt-item-motion.mjs"
     }
   ]
 }

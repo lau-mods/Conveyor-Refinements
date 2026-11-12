@@ -16,7 +16,12 @@ public record BeltItemPose(Vec3 anchor, float yaw, float pitch, AABB bounds) {
             double groundTranslationY, double groundScaleY
     ) {
         Vec3 normal = contact.planeNormal();
-        Vec3 projected = itemPosition.subtract(normal.scale(itemPosition.subtract(contact.planeOrigin()).dot(normal)));
+        double planeDistance = itemPosition.subtract(contact.planeOrigin()).dot(normal);
+        // Preserve progress along the belt: projecting along the slope normal
+        // would turn IE's vertical bouncing into horizontal jumps as well.
+        Vec3 projected = contact.vertical()
+                ? itemPosition.subtract(normal.scale(planeDistance))
+                : itemPosition.add(0.0, -planeDistance / normal.y, 0.0);
         double lift = threeDimensional
                 ? 0.5 * groundScaleY - groundTranslationY + SURFACE_OFFSET
                 : SURFACE_OFFSET;

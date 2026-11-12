@@ -8,10 +8,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 import java.util.LinkedHashSet;
 import java.util.Optional;
@@ -20,6 +23,10 @@ import java.util.Set;
 public final class BeltSurfaces {
     private static final double BELT_HEIGHT = 2.0 / 16.0;
     private static final double CONTACT_TOLERANCE = 1.5 / 16.0;
+    // IE 12.4.2 launches ascending entities at 0.17 * 1.15 blocks/tick.
+    // With item gravity (0.04) and drag, they coast less than 0.4 blocks above
+    // the one-block-high volume in IConveyorBelt.onEntityCollision.
+    private static final double UPWARD_COAST_HEIGHT = 0.4;
 
     private BeltSurfaces() {
     }
@@ -35,6 +42,7 @@ public final class BeltSurfaces {
         candidates.add(itemPosition.below());
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             candidates.add(itemPosition.relative(direction));
+            candidates.add(itemPosition.relative(direction).below());
         }
 
         for (BlockPos candidate : candidates) {
@@ -61,7 +69,7 @@ public final class BeltSurfaces {
         if (vertical) {
             return verticalContact(position, conveyor, facing, itemBounds);
         }
-        return slopedContact(position, conveyor, facing, slope, itemBounds);
+        return slopedContact(level, position, conveyor, facing, slope, itemBounds);
     }
 
     private static boolean hasVerticalTransport(IConveyorBelt conveyor) {
@@ -74,6 +82,7 @@ public final class BeltSurfaces {
     }
 
     private static Optional<BeltContact> slopedContact(
+            Level level,
             BlockPos position,
             IConveyorBelt conveyor,
             Direction facing,
@@ -100,20 +109,32 @@ public final class BeltSurfaces {
         double secondHeight = startHeight + gradient * maximumForward;
         double minimumHeight = Math.min(firstHeight, secondHeight);
         double maximumHeight = Math.max(firstHeight, secondHeight);
-        if (itemBounds.minY < minimumHeight - CONTACT_TOLERANCE
-                || itemBounds.minY > maximumHeight + CONTACT_TOLERANCE) {
+        double minimumItemHeight = minimumHeight - CONTACT_TOLERANCE;
+        double maximumItemHeight = maximumHeight + CONTACT_TOLERANCE;
+        if (slope == ConveyorDirection.UP) {
+            // IE's collision shape is a flat 2/16 slab even for slopes. Items
+            // are accelerated through the block volume, not along its model.
+            minimumItemHeight = position.getY() + BELT_HEIGHT - CONTACT_TOLERANCE;
+            maximumItemHeight = position.getY() + 1.0 + UPWARD_COAST_HEIGHT;
+            if (itemBounds.minY > maximumHeight + CONTACT_TOLERANCE) {
+                Vec3 bottom = new Vec3(itemBounds.getCenter().x, itemBounds.minY + 0.001, itemBounds.getCenter().z);
+                var obstruction = level.clip(new ClipContext(bottom,
+                        new Vec3(bottom.x, minimumHeight, bottom.z),
+                        ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+                if (obstruction.getType() != HitResult.Type.MISS && !obstruction.getBlockPos().equals(position)) {
+                    return Optional.empty();
+                }
+            }
+        }
+        if (itemBounds.minY < minimumItemHeight || itemBounds.minY > maximumItemHeight) {
             return Optional.empty();
         }
 
         Vec3 normal = new Vec3(-gradient * facing.getStepX(), 1.0, -gradient * facing.getStepZ()).normalize();
         Vec3 origin = new Vec3(position.getX() + 0.5, startHeight + gradient * 0.5, position.getZ() + 0.5);
         Vec3 transport = new Vec3(facing.getStepX(), gradient, facing.getStepZ()).normalize();
-        AABB bounds = new AABB(
-                position.getX(), Math.min(startHeight, startHeight + gradient), position.getZ(),
-                position.getX() + 1.0, Math.max(startHeight, startHeight + gradient), position.getZ() + 1.0
-        ).inflate(0.0, CONTACT_TOLERANCE, 0.0);
         return Optional.of(new BeltContact(
-                position.immutable(), conveyor, origin, normal, transport, bounds, false,
+                position.immutable(), origin, normal, transport, false,
                 conveyor.getCover() != Blocks.AIR
         ));
     }
@@ -134,18 +155,9 @@ public final class BeltSurfaces {
             return Optional.empty();
         }
 
-        double face = planeProjection * (facing.getStepX() + facing.getStepZ());
-        double outer = facing.getAxis() == Direction.Axis.X
-                ? position.getX() + (facing.getStepX() > 0 ? 1.0 : 0.0)
-                : position.getZ() + (facing.getStepZ() > 0 ? 1.0 : 0.0);
-        AABB bounds = facing.getAxis() == Direction.Axis.X
-                ? new AABB(Math.min(face, outer) - CONTACT_TOLERANCE, position.getY(), position.getZ(),
-                        Math.max(face, outer) + CONTACT_TOLERANCE, position.getY() + 1.0, position.getZ() + 1.0)
-                : new AABB(position.getX(), position.getY(), Math.min(face, outer) - CONTACT_TOLERANCE,
-                        position.getX() + 1.0, position.getY() + 1.0, Math.max(face, outer) + CONTACT_TOLERANCE);
         return Optional.of(new BeltContact(
-                position.immutable(), conveyor, origin, facingVector.scale(-1.0), new Vec3(0.0, 1.0, 0.0),
-                bounds, true, conveyor.getCover() != Blocks.AIR
+                position.immutable(), origin, facingVector.scale(-1.0), new Vec3(0.0, 1.0, 0.0),
+                true, conveyor.getCover() != Blocks.AIR
         ));
     }
 

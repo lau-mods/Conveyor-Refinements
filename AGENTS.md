@@ -6,13 +6,15 @@
 ## M01: F-001
 
 - `BeltSurfaces` は IE 共通の `ConveyorBlock` と `IConveyorBlockEntity` から搬送面を求める公開APIである。コンベアIDや実装クラスは製品コードで列挙しない。
-- 水平面はブロック底面から 2/16、上り・下りはその面を facing 方向へ1ブロック傾け、垂直面は facing 側の厚さ 2/16 の位置とする。アイテムAABBが面の有効範囲に接する場合だけ保護する。
+- 水平面はブロック底面から 2/16、上り・下りはその面を facing 方向へ1ブロック傾け、垂直面は facing 側の厚さ 2/16 の位置とする。水平・下り・垂直ではアイテムAABBが面の有効範囲に接する場合だけ保護する。
+- 上りは IE 12.4.2-194 の `IConveyorBelt` に合わせ、底面の衝突板（2/16）から高さ1の搬送領域と、その上0.4ブロック以内の慣性上昇を扱う。IEの上向き速度 `0.17 * 1.15`、アイテム重力0.04と抵抗による上昇幅は0.4未満。平面内でアイテムAABBが重なるコンベアだけを候補とし、上方に別の衝突形状がある場合は、その上のアイテムを保護・接地表示しない。隣接ブロックの一段下も探し、斜め接続を途切れさせない。
 - 垂直コンベアは `sigTransportDirections()` の上向き成分で識別する。停止状態は接触判定に影響せず、カバー状態は `BeltContact` に保持する。
 - `PickupProtection` はサーバー側の `ItemEntityPickupEvent.Pre` だけを処理し、搬送面に接するアイテムへ `TriState.FALSE` を設定する。搬送、機械IO、アイテム状態は変更しない。
 
 ## M02: F-002 / F-003
 
 - 空手右クリックは `ManualPickupPayload` で対象IDだけを送信し、サーバーが生存・同一level・距離・視線・搬送面を再検証する。`ManualPickupPermit` は対象プレイヤーと対象エンティティにだけ `playerTouch` の間だけ許可を与える。
+- 水平・斜面の描画は実座標のX/Zを保ち、高さだけを搬送面へ投影する。IEの上下動を前後の表示移動に変換しない。垂直面では従来どおり法線方向へ投影する。実エンティティの位置・速度・重力は変更しない。
 - `BeltItemPose` と `BeltItemPicker` は表示アンカー、姿勢、表示AABB、照準選択を共用する。カバー付き搬送面とブロックで遮られた対象は手動回収しない。
 - CLIENT設定 `beltItemVisuals` は既定値 `true`。無効時はバニラ描画と実AABB照準へ戻り、サーバー側の保護と手動回収には影響しない。
 - `ieconveyorrefinements.mixins.json` のclient Mixinだけが `ItemEntityRenderer#render` を接触中に置き換え、bobbingとspinを除いてバニラのモデル取得と複数個描画を利用する。
@@ -59,9 +61,10 @@ export MCT_SKILL_TARGETS=none
 
 - `./gradlew build` でビルドする。
 - `./gradlew runData` で空の GameTest structure NBT を再生成する。
-- `./gradlew runGameTestServer` で F-001/F-002 の6件を実行し、`build/test-results/gameTestServer/TESTS-GameTest.xml` を確認する。
+- `./gradlew runGameTestServer` で 既存6件と斜面回帰9件（4方向×上り下り、領域外・別足場の除外）の計15件を実行し、`build/test-results/gameTestServer/TESTS-GameTest.xml` を確認する。
 - `npm --prefix .harness run build` で Harness をビルドし、
   `node .harness/dist/cli/main.js doctor` と `validate` で構成を確認する。
+- `tests/e2e/belt-item-motion.mjs` は重力ありの鉄インゴット・石を連続4ブロックの上り／下りへ流す。10 TPSで12フレームを撮影し、4個すべてが終端を離れたことを確認する。終了時は20 TPSへ戻す。GameTestは各tick間の4補間位置でも接地・表示位置を検証する。静止画だけで搬送中の描画を合格にしない。
 - runtime の検証ではサーバーとクライアントを起動し、IE が双方で読み込まれ、クライアントがワールドへ参加できることを確認してから停止する。
   この疎通確認と、未実装の製品機能の GameTest / E2E 合格を区別する。
   ローカル疎通確認のログとスクリーンショットは `.harness-state/runtime/smoke/` に保存する。
