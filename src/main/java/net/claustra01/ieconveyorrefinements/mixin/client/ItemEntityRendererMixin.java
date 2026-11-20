@@ -7,6 +7,7 @@ import net.claustra01.ieconveyorrefinements.conveyor.BeltContact;
 import net.claustra01.ieconveyorrefinements.conveyor.BeltItemPose;
 import net.claustra01.ieconveyorrefinements.conveyor.BeltSurfaces;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -17,6 +18,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Final;
@@ -38,6 +40,12 @@ public abstract class ItemEntityRendererMixin extends EntityRenderer<ItemEntity>
     @Shadow
     @Final
     private RandomSource random;
+
+    @Shadow
+    protected abstract int getRenderAmount(ItemStack stack);
+
+    @Shadow(remap = false)
+    public abstract boolean shouldSpreadItems();
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void renderOnBelt(
@@ -77,10 +85,30 @@ public abstract class ItemEntityRendererMixin extends EntityRenderer<ItemEntity>
             poseStack.translate(0.0, 0.0, ground.translation.y());
             poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
         }
-        this.random.setSeed(ItemEntityRenderer.getSeedForItemStack(stack));
-        ItemEntityRenderer.renderMultipleFromCount(
-                this.itemRenderer, poseStack, buffers, packedLight, stack, model, model.isGui3d(), this.random
-        );
+        this.random.setSeed(stack.isEmpty() ? 187 : Item.getId(stack.getItem()) + stack.getDamageValue());
+        // In 1.20.1 the vanilla bundle loop is inline in render, not a reusable helper.
+        int count = this.getRenderAmount(stack);
+        if (!model.isGui3d()) {
+            poseStack.translate(0.0, 0.0, -0.09375F * (count - 1) * 0.5F);
+        }
+        for (int index = 0; index < count; index++) {
+            poseStack.pushPose();
+            if (index > 0) {
+                float spread = model.isGui3d() ? 0.15F : 0.075F;
+                float x = (this.random.nextFloat() * 2.0F - 1.0F) * spread;
+                float y = (this.random.nextFloat() * 2.0F - 1.0F) * spread;
+                float z = model.isGui3d() ? (this.random.nextFloat() * 2.0F - 1.0F) * spread : 0.0F;
+                if (this.shouldSpreadItems()) {
+                    poseStack.translate(x, y, z);
+                }
+            }
+            this.itemRenderer.render(stack, ItemDisplayContext.GROUND, false, poseStack, buffers,
+                    packedLight, OverlayTexture.NO_OVERLAY, model);
+            poseStack.popPose();
+            if (!model.isGui3d()) {
+                poseStack.translate(0.0, 0.0, 0.09375F);
+            }
+        }
         poseStack.popPose();
         super.render(item, yaw, partialTick, poseStack, buffers, packedLight);
         callback.cancel();

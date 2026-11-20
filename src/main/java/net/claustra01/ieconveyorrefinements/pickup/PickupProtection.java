@@ -3,8 +3,7 @@ package net.claustra01.ieconveyorrefinements.pickup;
 import net.claustra01.ieconveyorrefinements.conveyor.BeltSurfaces;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.common.util.TriState;
-import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 
 public final class PickupProtection {
     private PickupProtection() {
@@ -16,9 +15,9 @@ public final class PickupProtection {
                 && BeltSurfaces.find(player.level(), item).isPresent();
     }
 
-    public static void onItemPickup(ItemEntityPickupEvent.Pre event) {
-        if (shouldBlock(event.getPlayer(), event.getItemEntity())) {
-            event.setCanPickup(TriState.FALSE);
+    public static void onItemPickup(EntityItemPickupEvent event) {
+        if (shouldBlock(event.getEntity(), event.getItem())) {
+            event.setCanceled(true);
         }
     }
 }

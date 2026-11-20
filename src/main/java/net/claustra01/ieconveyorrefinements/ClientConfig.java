@@ -1,13 +1,13 @@
 package net.claustra01.ieconveyorrefinements;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class ClientConfig {
-    public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.BooleanValue BELT_ITEM_VISUALS;
+    public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.BooleanValue BELT_ITEM_VISUALS;
 
     static {
-        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         BELT_ITEM_VISUALS = builder
                 .translation("config.ieconveyorrefinements.beltItemVisuals")
                 .define("beltItemVisuals", true);

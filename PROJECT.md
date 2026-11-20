@@ -7,13 +7,13 @@ Mod ID: ieconveyorrefinements
 
 ## Platform
 
-Minecraft: 1.21.1
-NeoForge: 21.1.x
-Java: 21
+Minecraft: 1.20.1
+Forge: 47.3.0
+Java: 17
 
 ## Purpose
 
-**IE Conveyor Refinements** は、Immersive Engineering（以下IE）の既存コンベア上で、プレイヤーが意図せずアイテムを拾う問題を解消するNeoForge追加Modである。基準とするIEのバージョンは **12.4.2-194** とする。
+**IE Conveyor Refinements** は、Immersive Engineering（以下IE）の既存コンベア上で、プレイヤーが意図せずアイテムを拾う問題を解消するForge追加Modである。基準とするIEのバージョンは **10.2.0-183** とする。
 
 本Modが提供する機能は以下の3つである。
 
@@ -144,32 +144,31 @@ Expected Result:
 ## Global Requirements
 
 1. **対象範囲**：対象はIEコンベアの搬送領域上に存在する `ItemEntity` に限定する。単にコンベアのブロック座標へ近いだけでは保護しない。水平、上り・下り、垂直、分岐、抽出、落下、レッドストーン制御、カバー付きの標準コンベアを判定対象とする。カバーで視線が遮られる場合は、カバー越しの手動回収を許可しない。
-2. **アドオン互換性**：IE 1.21.1の `IEBlocks.MetalDevices.initConveyors()` は `ConveyorHandler.getConveyorTypes()` の各 `IConveyorType<?>` について共通の `ConveyorBlock` を生成する。したがって `instanceof ConveyorBlock` 等の共通判定を使い、IEの組み込みコンベアだけをID・実装クラス名で列挙しない。標準APIで追加された同等の搬送形状のコンベアは自動的に対象となる。特殊な搬送面には個別の形状情報が必要だが、具体的な対象が示されていない特殊形状用の汎用アダプタ開発と個別E2E試験は要求しない。IE APIを用いない独立した輸送ブロックは対象外とする。
+2. **アドオン互換性**：IE 1.20.1の `IEBlocks.MetalDevices.initConveyors()` は `ConveyorHandler.getConveyorTypes()` の各 `IConveyorType<?>` について共通の `ConveyorBlock` を生成する。したがって `instanceof ConveyorBlock` 等の共通判定を使い、IEの組み込みコンベアだけをID・実装クラス名で列挙しない。標準APIで追加された同等の搬送形状のコンベアは自動的に対象となる。特殊な搬送面には個別の形状情報が必要だが、具体的な対象が示されていない特殊形状用の汎用アダプタ開発と個別E2E試験は要求しない。IE APIを用いない独立した輸送ブロックは対象外とする。
 3. **既存の搬送機能**：IEコンベア、機械、チェスト、レッドストーン、分岐、抽出、工具操作を変更せず、置き換えも要求しない。ベルト上のアイテムは従来どおりIEが所有する `ItemEntity` とし、独自の搬送アイテム・輸送インベントリ・別ブロックに置き換えない。
 4. **拾得状態**：自動回収禁止はアイテムの現在位置と搬送領域から判断する。アイテムの永続NBT、所有者、拾得遅延、速度、重力、衝突判定を変更しない。ベルトから離脱すれば通常の回収対象となる。
-5. **拾得処理**：サーバー側でNeoForgeの `ItemEntityPickupEvent.Pre` など標準のイベントを用いる。手動回収は通常の `ItemEntity.playerTouch(player)` 相当の処理へ委譲し、拾得遅延、所有者制限、インベントリ容量、部分回収、既存Modによる拾得拒否、音・統計を維持する。短時間の手動回収許可を用いる場合は対象プレイヤーとエンティティだけに適用し、終了時に必ず解除する。
+5. **拾得処理**：サーバー側でForgeの `EntityItemPickupEvent` など標準のイベントを用いる。手動回収は通常の `ItemEntity.playerTouch(player)` 相当の処理へ委譲し、拾得遅延、所有者制限、インベントリ容量、部分回収、既存Modによる拾得拒否、音・統計を維持する。短時間の手動回収許可を用いる場合は対象プレイヤーとエンティティだけに適用し、終了時に必ず解除する。
 6. **不正操作の防止**：クライアントからのアイテムIDだけを信用せず、サーバーが対象の存在、生存、ディメンション、操作距離、視線、遮蔽物、搬送領域を検証する。マルチプレイの同時操作で重複回収しない。観戦モードによる回収を許可しない。
 7. **右クリックの優先順位**：メインハンドが空で、正当な搬送アイテムが視線上に存在する場合だけ本Modが操作を処理する。それ以外の右クリックはIE・Minecraftへ委譲する。表示位置を補正したアイテムは、見た目の位置を狙って操作できるようにする。
 8. **描画と物理の分離**：クライアント側のアイテム描画だけを変更する。IEの搬送物理や入出力には介入しない。コンベア外のアイテムには従来の描画を適用する。`beltItemVisuals` は既定で有効、無効にしてもサーバー機能は維持する。
-9. **導入環境**：Minecraft 1.21.1、NeoForge 21.1.x、Java 21、IE 12.4.2-194を基準とする。IEは必須依存、Createは不要。マルチプレイではサーバーと参加クライアントの双方に導入する。具体的なNeoForgeパッチとIE依存artifactは、この組合せで動作する実在バージョンを選ぶ。
+9. **導入環境**：Minecraft 1.20.1、Forge 47.3.0、Java 17、IE 10.2.0-183を基準とする。IEは必須依存、Createは不要。マルチプレイではサーバーと参加クライアントの双方に導入する。具体的なForgeパッチとIE依存artifactは、この組合せで動作する実在バージョンを選ぶ。
 10. **性能とテスト数**：ワールド全体のアイテムやコンベアを毎tick走査しない。局所的なイベント・照準判定・描画判定で処理する。**製品の必須受入条件はこの8件に限定する。** `tests/acceptance.json` で各ACをGameTestまたはE2Eへ対応付ける。ゲーム状態とセキュリティはGameTest、描画品質はクライアントE2Eで検証する。1つのテストで複数の関連ケースを確認してよく、アドオン全種類の組合せ試験、画一的な大量ケース展開、性能の網羅試験は要求しない。失敗原因の切り分けに必要な追加試験のみ実施する。
 
 ## Constraints
 
 - 製品機能は「ベルト上の自動回収防止」「空手右クリック回収」「接地描画」の3つとする。アドオン検出とIO維持は、これらの機能に共通する要件であり、独立したFeature・Milestoneにしない。
 - ブロック、専用アイテム、インベントリ、専用GUIを製品に追加しない。既設コンベアの交換や保存データの書換えは不要とする。
-- サーバー側の回収制御は標準NeoForge APIを優先する。描画はクライアント限定の `ItemEntityRenderer` に局所的な処理を追加する方式を基本とし、必要な場合にのみクライアント限定Mixinを採用する。バニラの全アイテム描画を無条件に置き換えない。
+- サーバー側の回収制御は標準Forge APIを優先する。描画はクライアント限定の `ItemEntityRenderer` に局所的な処理を追加する方式を基本とし、必要な場合にのみクライアント限定Mixinを採用する。バニラの全アイテム描画を無条件に置き換えない。
 - アイテムの搬送面判定には、IEの設置向き・傾斜・ブロック状態・実際の搬送領域を使用する。搬送領域の判定結果を回収防止、右クリック照準、描画で共用し、表示とヒット判定を別々に推測しない。
-- 磁石系Mod等がNeoForgeの通常のプレイヤー拾得処理を経ずに直接アイテムを取得する場合、その抑止は保証しない。ItemPhysic等、別のアイテム描画Modとの競合はあり得るため、描画機能だけを無効化できるようにする。
+- 磁石系Mod等がForgeの通常のプレイヤー拾得処理を経ずに直接アイテムを取得する場合、その抑止は保証しない。ItemPhysic等、別のアイテム描画Modとの競合はあり得るため、描画機能だけを無効化できるようにする。
 - IEの標準APIで登録した未知の特殊形状について、形状が不明なまま誤った搬送領域を仮定しない。製品対象とするIE標準形状を正確に実装する。具体的なアドオンの特殊形状への対応は、その仕様が確認されたときに追加する。
 - 本ファイルを製品仕様の正本とする。以前のチャットや設計書への参照を要さない。ハーネスの計画はこの3機能・8ACを単位として作成し、余分な機能やテストを追加しない。
 - 実装に必要な一次資料：
-  - IEのコンベア種別登録: https://github.com/BluSunrize/ImmersiveEngineering/blob/1.21.1/src/main/java/blusunrize/immersiveengineering/common/IEContent.java
-  - IEのコンベアブロック生成: https://github.com/BluSunrize/ImmersiveEngineering/blob/1.21.1/src/main/java/blusunrize/immersiveengineering/common/register/IEBlocks.java
-  - NeoForge 1.21.1拾得イベント: https://lexxie.dev/neoforge/1.21.1/net/neoforged/neoforge/event/entity/player/ItemEntityPickupEvent.Pre.html
-  - NeoForge 1.21.1右クリック処理: https://docs.neoforged.net/docs/1.21.1/items/interactionpipeline/
-  - NeoForge 1.21.1通信: https://docs.neoforged.net/docs/1.21.1/networking/payload/
-  - Minecraft 1.21.1描画API: https://lexxie.dev/neoforge/1.21.1/net/minecraft/client/renderer/entity/ItemEntityRenderer.html
+  - IEのコンベア種別登録: https://github.com/BluSunrize/ImmersiveEngineering/blob/1.20.1/src/main/java/blusunrize/immersiveengineering/common/IEContent.java
+  - IEのコンベアブロック生成: https://github.com/BluSunrize/ImmersiveEngineering/blob/1.20.1/src/main/java/blusunrize/immersiveengineering/common/register/IEBlocks.java
+  - Forge 1.20.1拾得イベント: https://github.com/MinecraftForge/MinecraftForge/blob/1.20.x/src/main/java/net/minecraftforge/event/entity/player/EntityItemPickupEvent.java
+  - Forge 1.20.1通信: https://docs.minecraftforge.net/en/1.20.1/networking/simpleimpl/
+  - Forge対応ビルドとMixin: https://github.com/neoforged/ModDevGradle/blob/main/LEGACY.md
 
 ## Open Questions
 

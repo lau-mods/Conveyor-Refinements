@@ -34,11 +34,11 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.GameTestHooks;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.ForgeGameTestHooks;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.IOException;
@@ -53,7 +53,7 @@ public final class ConveyorPickupGameTests {
     private static final String TEMPLATE = "empty";
 
     static {
-        if (GameTestHooks.isGametestServer()) {
+        if (ForgeGameTestHooks.isGametestServer()) {
             Path report = Path.of("..", "build", "test-results", "gameTestServer", "TESTS-GameTest.xml");
             try {
                 Files.createDirectories(report.getParent());
@@ -130,7 +130,7 @@ public final class ConveyorPickupGameTests {
                 }
                 item.discard();
             }
-            helper.assertValueEqual(player.getInventory().countItem(Items.IRON_INGOT), 0,
+            ConveyorPickupGameTests.assertValueEqual(helper, player.getInventory().countItem(Items.IRON_INGOT), 0,
                     "automatically collected item count");
             helper.succeed();
         });
@@ -172,7 +172,7 @@ public final class ConveyorPickupGameTests {
                     "item remained protected after leaving the belt");
             departingItem.playerTouch(player);
             helper.assertFalse(departingItem.isAlive(), "departed item was not collected");
-            helper.assertValueEqual(player.getInventory().countItem(Items.GOLD_INGOT), 3,
+            ConveyorPickupGameTests.assertValueEqual(helper, player.getInventory().countItem(Items.GOLD_INGOT), 3,
                     "normally collected item count");
             protectedItem.discard();
             helper.succeed();
@@ -218,14 +218,19 @@ public final class ConveyorPickupGameTests {
         Item plate = IEItems.Metals.PLATES.get(EnumMetals.IRON).get();
         helper.succeedWhen(() -> {
             ChestBlockEntity outputChest = (ChestBlockEntity) helper.getBlockEntity(outputChestPosition);
-            helper.assertValueEqual(outputChest.getItem(0).getItem(), plate, "metal press output item");
-            helper.assertValueEqual(outputChest.getItem(0).getCount(), 3, "metal press output count");
+            ConveyorPickupGameTests.assertValueEqual(helper, outputChest.getItem(0).getItem(), plate, "metal press output item");
+            ConveyorPickupGameTests.assertValueEqual(helper, outputChest.getItem(0).getCount(), 3, "metal press output count");
             helper.assertTrue(inputChest.isEmpty(), "input chest was not fully extracted");
-            helper.assertValueEqual(player.getInventory().countItem(Items.IRON_INGOT), 0,
+            ConveyorPickupGameTests.assertValueEqual(helper, player.getInventory().countItem(Items.IRON_INGOT), 0,
                     "player collected an input ingot");
-            helper.assertValueEqual(player.getInventory().countItem(plate), 0,
+            ConveyorPickupGameTests.assertValueEqual(helper, player.getInventory().countItem(plate), 0,
                     "player collected a plate");
         });
+    }
+
+    static void assertValueEqual(GameTestHelper helper, Object actual, Object expected, String message) {
+        helper.assertTrue(java.util.Objects.equals(actual, expected),
+                message + ": expected " + expected + ", got " + actual);
     }
 
     static FakePlayer player(ServerLevel level, String caseName) {

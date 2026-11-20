@@ -1,15 +1,15 @@
 # Conveyor 開発ガイド
 
 製品仕様と Acceptance Criteria の正本は `PROJECT.md`。
-現在の製品コードは Mod ID `ieconveyorrefinements` の M02 実装で、Immersive Engineering 12.4.2-194 を必須依存とする。
+現在の製品コードは Mod ID `ieconveyorrefinements` の M02 実装で、Immersive Engineering 10.2.0-183 を必須依存とする。
 
 ## M01: F-001
 
 - `BeltSurfaces` は IE 共通の `ConveyorBlock` と `IConveyorBlockEntity` から搬送面を求める公開APIである。コンベアIDや実装クラスは製品コードで列挙しない。
 - 水平面はブロック底面から 2/16、上り・下りはその面を facing 方向へ1ブロック傾け、垂直面は facing 側の厚さ 2/16 の位置とする。水平・下り・垂直ではアイテムAABBが面の有効範囲に接する場合だけ保護する。
-- 上りは IE 12.4.2-194 の `IConveyorBelt` に合わせ、底面の衝突板（2/16）から高さ1の搬送領域と、その上0.4ブロック以内の慣性上昇を扱う。IEの上向き速度 `0.17 * 1.15`、アイテム重力0.04と抵抗による上昇幅は0.4未満。平面内でアイテムAABBが重なるコンベアだけを候補とし、上方に別の衝突形状がある場合は、その上のアイテムを保護・接地表示しない。隣接ブロックの一段下も探し、斜め接続を途切れさせない。
+- 上りは IE 10.2.0-183 の `IConveyorBelt` に合わせ、底面の衝突板（2/16）から高さ1の搬送領域と、その上0.4ブロック以内の慣性上昇を扱う。IEの上向き速度 `0.17 * 1.15`、アイテム重力0.04と抵抗による上昇幅は0.4未満。平面内でアイテムAABBが重なるコンベアだけを候補とし、上方に別の衝突形状がある場合は、その上のアイテムを保護・接地表示しない。隣接ブロックの一段下も探し、斜め接続を途切れさせない。
 - 垂直コンベアは `sigTransportDirections()` の上向き成分で識別する。停止状態は接触判定に影響せず、カバー状態は `BeltContact` に保持する。
-- `PickupProtection` はサーバー側の `ItemEntityPickupEvent.Pre` だけを処理し、搬送面に接するアイテムへ `TriState.FALSE` を設定する。搬送、機械IO、アイテム状態は変更しない。
+- `PickupProtection` はサーバー側の `EntityItemPickupEvent` だけを処理し、搬送面に接するアイテムの回収イベントをキャンセルする。搬送、機械IO、アイテム状態は変更しない。
 
 ## M02: F-002 / F-003
 
@@ -19,7 +19,20 @@
 - CLIENT設定 `beltItemVisuals` は既定値 `true`。無効時はバニラ描画と実AABB照準へ戻り、サーバー側の保護と手動回収には影響しない。
 - `ieconveyorrefinements.mixins.json` のclient Mixinだけが `ItemEntityRenderer#render` を接触中に置き換え、bobbingとspinを除いてバニラのモデル取得と複数個描画を利用する。
 
-## E2E runtime
+## Forge 1.20.1 移植
+
+- 製品対象は Minecraft 1.20.1、Forge 47.3.0、Java 17、IE 10.2.0-183。
+- ModDevGradle の `legacyforge` を使用し、Parchment は 1.20.1 / 2023.09.03。
+- IE 10.2.0-183 は公式配布の Modrinth Maven から `modCompileOnly` / `modLocalRuntime` で取得する。
+- 通信は Forge `SimpleChannel` のサーバー宛メッセージとし、メインスレッドで再検証する。
+- Mixin は Java 17、refmap と JAR の `MixinConfigs` で登録する。1.20.1 では複数個描画ヘルパーがないため、バニラ相当のループを使用する。
+- 現行 Harness の `validate` は NeoForge 専用（`NeoForge version is required`）のため、Forge版では Gradle のビルド／GameTestを直接実行する。Harnessの移植は本製品の最小差分移植に含めない。
+- Forge用の `pack.mcmeta` は pack format 15。
+- GameTest structure のパスは `data/<modid>/structures/`（複数形）。下記 Gradle 検証は Forge 版で実行する。
+
+## E2E runtime（旧1.21.1環境・移植後の検証には使用不可）
+
+以下は旧環境の記録であり、Forge版E2Eの合格を示さない。Forge 1.20.1 / Java 17 / IE 10.2.0-183 に再構築してからE2Eを実施する。
 
 - `poweredtfc` の Harness runtime 構成を参考に、独立した環境を `.harness-state/runtime/` に置く。
   このディレクトリと `.tmp/`、依存 JAR、ビルド生成物は Git 管理外。
@@ -35,7 +48,7 @@
   macOS では CPU architecture に合う Java 21 を使う。現環境の `instance.json` は Homebrew の ARM64 Java 21 を指定する。
 - IE の配布 JAR は `server/mods/` と 各 `mct-home/clients/<client>/minecraft/mods/` へ配置する。
   MC Pilot client mod はクライアントだけに配置する。Create は不要。
-  今回の IE JAR は兄弟 `tfie` の `.tmp/setup/` にある指定版からコピーした。
+  旧環境の IE JAR は兄弟 `tfie` の `.tmp/setup/` にある指定版からコピーした。
 - サーバーの `user_jvm_args.txt` とクライアントの `instance.json` で最大 heap を 3 GiB にする。
   両方に `-Dneoforge.readTimeout=120` を指定する。
 - Harness は `.harness-config.json` の runtime 設定を使い、ビルドした自 Mod の JAR をサーバーとクライアントへ配置する。

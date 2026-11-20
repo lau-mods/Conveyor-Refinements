@@ -5,36 +5,32 @@ import net.claustra01.ieconveyorrefinements.conveyor.BeltItemPicker;
 import net.claustra01.ieconveyorrefinements.conveyor.BeltContact;
 import net.claustra01.ieconveyorrefinements.conveyor.BeltSurfaces;
 import net.claustra01.ieconveyorrefinements.pickup.ManualPickupPermit;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.simple.SimpleChannel;
 
-public record ManualPickupPayload(int entityId) implements CustomPacketPayload {
-    public static final Type<ManualPickupPayload> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(IEConveyorRefinements.MOD_ID, "manual_pickup")
-    );
-    public static final StreamCodec<RegistryFriendlyByteBuf, ManualPickupPayload> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT,
-            ManualPickupPayload::entityId,
-            ManualPickupPayload::new
+public record ManualPickupPayload(int entityId) {
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(IEConveyorRefinements.MOD_ID, "manual_pickup"),
+            () -> "1", "1"::equals, "1"::equals
     );
 
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
-    }
-
-    public static void handle(ManualPickupPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player) {
-            tryPickup(player, payload.entityId());
-        }
+    public static void register() {
+        CHANNEL.messageBuilder(ManualPickupPayload.class, 0, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((payload, buffer) -> buffer.writeVarInt(payload.entityId()))
+                .decoder(buffer -> new ManualPickupPayload(buffer.readVarInt()))
+                .consumerMainThread((payload, context) -> {
+                    ServerPlayer player = context.get().getSender();
+                    if (player != null) {
+                        tryPickup(player, payload.entityId());
+                    }
+                })
+                .add();
     }
 
     public static boolean tryPickup(ServerPlayer player, int entityId) {
@@ -45,7 +41,7 @@ public record ManualPickupPayload(int entityId) implements CustomPacketPayload {
         if (!(entity instanceof ItemEntity item) || !item.isAlive()) {
             return false;
         }
-        if (!player.canInteractWithEntity(item, 0.0)) {
+        if (!player.canReach(item, 0.0)) {
             return false;
         }
         BeltContact contact = BeltSurfaces.find(player.level(), item).orElse(null);
@@ -53,7 +49,7 @@ public record ManualPickupPayload(int entityId) implements CustomPacketPayload {
             return false;
         }
         Vec3 eye = player.getEyePosition();
-        Vec3 end = eye.add(player.getViewVector(1.0F).scale(player.entityInteractionRange()));
+        Vec3 end = eye.add(player.getViewVector(1.0F).scale(player.getEntityReach()));
         if (!BeltItemPicker.isVisible(player.level(), player, item, contact, eye, end)) {
             return false;
         }

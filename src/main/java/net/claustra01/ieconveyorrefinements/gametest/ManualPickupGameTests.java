@@ -20,9 +20,9 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 
 @GameTestHolder(IEConveyorRefinements.MOD_ID)
@@ -44,8 +44,8 @@ public final class ManualPickupGameTests {
         BeltContact contact = BeltSurfaces.find(helper.getLevel(), target).orElseThrow();
         Vec3 displayed = BeltItemPose.at(target.position(), contact, false).anchor();
         Vec3 eye = player.getEyePosition();
-        Vec3 rayEnd = eye.add(displayed.subtract(eye).normalize().scale(player.entityInteractionRange()));
-        helper.assertValueEqual(
+        Vec3 rayEnd = eye.add(displayed.subtract(eye).normalize().scale(player.getEntityReach()));
+        ConveyorPickupGameTests.assertValueEqual(helper,
                 BeltItemPicker.pick(helper.getLevel(), player, eye, rayEnd, true,
                         (item, belt) -> BeltItemPose.at(item.position(), belt, false)).orElse(null),
                 target,
@@ -56,8 +56,8 @@ public final class ManualPickupGameTests {
         helper.assertTrue(ManualPickupPayload.tryPickup(player, target.getId()), "visible item was not picked up");
         helper.assertFalse(target.isAlive(), "target item remained after pickup");
         helper.assertTrue(neighbor.isAlive(), "neighboring item was picked up");
-        helper.assertValueEqual(neighbor.getItem().getCount(), 4, "neighboring item count");
-        helper.assertValueEqual(player.getInventory().countItem(Items.IRON_INGOT), 3, "picked up item count");
+        ConveyorPickupGameTests.assertValueEqual(helper, neighbor.getItem().getCount(), 4, "neighboring item count");
+        ConveyorPickupGameTests.assertValueEqual(helper, player.getInventory().countItem(Items.IRON_INGOT), 3, "picked up item count");
         neighbor.discard();
         helper.succeed();
     }
@@ -109,7 +109,7 @@ public final class ManualPickupGameTests {
         ItemEntity fullInventory = item(helper, new Vec3(8.5, 1.1875, 5.5), 2);
         lookAt(player, fullInventory.position());
         helper.assertFalse(ManualPickupPayload.tryPickup(player, fullInventory.getId()), "full inventory was bypassed");
-        helper.assertValueEqual(fullInventory.getItem().getCount(), 2, "full-inventory target count");
+        ConveyorPickupGameTests.assertValueEqual(helper, fullInventory.getItem().getCount(), 2, "full-inventory target count");
         fullInventory.discard();
 
         fillInventory(player);
@@ -120,15 +120,15 @@ public final class ManualPickupGameTests {
                 BeltSurfaces.find(helper.getLevel(), partial).orElseThrow(), false).anchor());
         helper.assertTrue(ManualPickupPayload.tryPickup(player, partial.getId()), "partial pickup request was rejected");
         helper.assertTrue(partial.isAlive(), "partial pickup removed the whole entity");
-        helper.assertValueEqual(partial.getItem().getCount(), 2, "partial pickup remainder");
-        helper.assertValueEqual(player.getInventory().getItem(9).getCount(), 64, "partial pickup inventory count");
-        helper.assertValueEqual(player.getInventory().getItem(0).getCount(), 64, "partial pickup empty-hand slot");
+        ConveyorPickupGameTests.assertValueEqual(helper, partial.getItem().getCount(), 2, "partial pickup remainder");
+        ConveyorPickupGameTests.assertValueEqual(helper, player.getInventory().getItem(9).getCount(), 64, "partial pickup inventory count");
+        ConveyorPickupGameTests.assertValueEqual(helper, player.getInventory().getItem(0).getCount(), 64, "partial pickup empty-hand slot");
         partial.discard();
         player.getInventory().clearContent();
         ItemEntity valid = item(helper, new Vec3(8.5, 1.1875, 5.5), 1);
         lookAt(player, BeltItemPose.at(valid.position(),
                 BeltSurfaces.find(helper.getLevel(), valid).orElseThrow(), false).anchor());
-        helper.assertValueEqual(selected(helper, player).orElse(null), valid, "valid item was not selected");
+        ConveyorPickupGameTests.assertValueEqual(helper, selected(helper, player).orElse(null), valid, "valid item was not selected");
         helper.assertTrue(ManualPickupPayload.tryPickup(player, valid.getId()), "valid right-click did not pick up");
         helper.succeed();
     }
@@ -143,12 +143,12 @@ public final class ManualPickupGameTests {
         lookAt(second, shared.position());
         helper.assertTrue(ManualPickupPayload.tryPickup(first, shared.getId()), "first pickup failed");
         helper.assertFalse(ManualPickupPayload.tryPickup(second, shared.getId()), "second pickup duplicated items");
-        helper.assertValueEqual(first.getInventory().countItem(Items.IRON_INGOT), 8, "first pickup count");
-        helper.assertValueEqual(second.getInventory().countItem(Items.IRON_INGOT), 0, "second pickup count");
+        ConveyorPickupGameTests.assertValueEqual(helper, first.getInventory().countItem(Items.IRON_INGOT), 8, "first pickup count");
+        ConveyorPickupGameTests.assertValueEqual(helper, second.getInventory().countItem(Items.IRON_INGOT), 0, "second pickup count");
         int collected = first.getInventory().countItem(Items.IRON_INGOT)
                 + second.getInventory().countItem(Items.IRON_INGOT);
         int remaining = shared.isAlive() ? shared.getItem().getCount() : 0;
-        helper.assertValueEqual(collected + remaining, 8, "items after simultaneous requests");
+        ConveyorPickupGameTests.assertValueEqual(helper, collected + remaining, 8, "items after simultaneous requests");
 
         ItemEntity stale = item(helper, new Vec3(7.5, 1.1875, 5.5), 1);
         int staleId = stale.getId();
@@ -210,7 +210,7 @@ public final class ManualPickupGameTests {
     private static java.util.Optional<ItemEntity> selected(GameTestHelper helper, FakePlayer player) {
         Vec3 eye = player.getEyePosition();
         return BeltItemPicker.pick(helper.getLevel(), player, eye,
-                eye.add(player.getViewVector(1.0F).scale(player.entityInteractionRange())), true,
+                eye.add(player.getViewVector(1.0F).scale(player.getEntityReach())), true,
                 (item, contact) -> BeltItemPose.at(item.position(), contact, false));
     }
 

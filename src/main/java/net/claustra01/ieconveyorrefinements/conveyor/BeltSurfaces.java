@@ -14,7 +14,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
 
 import java.util.LinkedHashSet;
 import java.util.Optional;
@@ -23,7 +22,7 @@ import java.util.Set;
 public final class BeltSurfaces {
     private static final double BELT_HEIGHT = 2.0 / 16.0;
     private static final double CONTACT_TOLERANCE = 1.5 / 16.0;
-    // IE 12.4.2 launches ascending entities at 0.17 * 1.15 blocks/tick.
+    // IE 10.2.0 launches ascending entities at 0.17 * 1.15 blocks/tick.
     // With item gravity (0.04) and drag, they coast less than 0.4 blocks above
     // the one-block-high volume in IConveyorBelt.onEntityCollision.
     private static final double UPWARD_COAST_HEIGHT = 0.4;
@@ -120,7 +119,7 @@ public final class BeltSurfaces {
                 Vec3 bottom = new Vec3(itemBounds.getCenter().x, itemBounds.minY + 0.001, itemBounds.getCenter().z);
                 var obstruction = level.clip(new ClipContext(bottom,
                         new Vec3(bottom.x, minimumHeight, bottom.z),
-                        ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+                        ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
                 if (obstruction.getType() != HitResult.Type.MISS && !obstruction.getBlockPos().equals(position)) {
                     return Optional.empty();
                 }
@@ -172,7 +171,7 @@ public final class BeltSurfaces {
                     ? (maximum ? bounds.maxZ : bounds.minZ) - position.getZ()
                     : position.getZ() + 1.0 - (maximum ? bounds.minZ : bounds.maxZ);
         }
-        return Math.clamp(coordinate, 0.0, 1.0);
+        return net.minecraft.util.Mth.clamp(coordinate, 0.0, 1.0);
     }
 
     private static double maximumProjection(AABB bounds, Vec3 axis) {

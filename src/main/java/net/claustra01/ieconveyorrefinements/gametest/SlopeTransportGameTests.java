@@ -14,8 +14,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder(IEConveyorRefinements.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -132,7 +132,7 @@ public final class SlopeTransportGameTests {
         player.setPos(protectedItem.position());
         protectedItem.playerTouch(player);
         helper.assertTrue(protectedItem.isAlive(), "Slope item was automatically picked up");
-        helper.assertValueEqual(player.getInventory().countItem(Items.IRON_INGOT), 0, "protected item count");
+        ConveyorPickupGameTests.assertValueEqual(helper, player.getInventory().countItem(Items.IRON_INGOT), 0, "protected item count");
         for (Vec3 pos : new Vec3[]{new Vec3(4.5, 2.6, 4.5), new Vec3(4.5, 0.9, 4.5), new Vec3(4.5, 1.6, 5.5)}) {
             Vec3 absolute = helper.absoluteVec(pos);
             ItemEntity item = ConveyorPickupGameTests.item(helper.getLevel(), absolute, Items.IRON_INGOT);
@@ -148,7 +148,7 @@ public final class SlopeTransportGameTests {
         player.setPos(item.position());
         item.playerTouch(player);
         helper.assertFalse(item.isAlive(), "Item on a separate surface was not collected");
-        helper.assertValueEqual(player.getInventory().countItem(Items.IRON_INGOT), 4, "collected off-slope items");
+        ConveyorPickupGameTests.assertValueEqual(helper, player.getInventory().countItem(Items.IRON_INGOT), 4, "collected off-slope items");
         protectedItem.discard();
         helper.succeed();
     }

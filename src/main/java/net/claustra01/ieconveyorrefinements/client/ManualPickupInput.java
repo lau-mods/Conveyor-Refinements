@@ -11,11 +11,10 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.client.event.InputEvent;
 
 @EventBusSubscriber(modid = IEConveyorRefinements.MOD_ID, value = Dist.CLIENT)
 public final class ManualPickupInput {
@@ -33,7 +32,7 @@ public final class ManualPickupInput {
             return;
         }
         Vec3 eye = player.getEyePosition();
-        Vec3 end = eye.add(player.getViewVector(1.0F).scale(player.entityInteractionRange()));
+        Vec3 end = eye.add(player.getViewVector(1.0F).scale(player.getEntityReach()));
         ItemEntity target = BeltItemPicker.pick(
                 minecraft.level,
                 player,
@@ -53,7 +52,7 @@ public final class ManualPickupInput {
         if (minecraft.hitResult instanceof EntityHitResult hit && hit.getEntity() != target) {
             return;
         }
-        PacketDistributor.sendToServer(new ManualPickupPayload(target.getId()));
+        ManualPickupPayload.CHANNEL.sendToServer(new ManualPickupPayload(target.getId()));
         event.setSwingHand(true);
         event.setCanceled(true);
     }
